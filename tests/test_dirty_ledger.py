@@ -36,3 +36,38 @@ def test_complete_without_publish_reports_overlay_ready():
     ledger.complete(["a.py"], published=False)
 
     assert ledger.snapshot()["paths"]["a.py"]["state"] == "overlay_ready"
+
+
+def test_normalize_dirty_path_keeps_dot_directories():
+    """`.github/a.py` and `github/a.py` are different files.
+
+    `lstrip("./")` stripped every leading dot and slash, so both paths
+    collapsed to the same ledger key and one file's update was lost.
+    """
+    from pipeline.dirty_ledger import normalize_dirty_path
+
+    assert normalize_dirty_path(".github/a.py") == ".github/a.py"
+    assert normalize_dirty_path("github/a.py") == "github/a.py"
+    assert normalize_dirty_path("./.github/a.py") == ".github/a.py"
+    assert normalize_dirty_path("././src/a.py") == "src/a.py"
+    assert normalize_dirty_path("/src/a.py") == "src/a.py"
+    assert normalize_dirty_path(".hidden/a.py") == ".hidden/a.py"
+    assert normalize_dirty_path("../outside.py") == "../outside.py"
+    assert normalize_dirty_path(r".github\a.py") == ".github/a.py"
+
+    ledger = DirtyLedger()
+    ledger.mark([".github/a.py", "github/a.py"], reason="write", now=0.0)
+    assert set(ledger.snapshot()["paths"]) == {".github/a.py", "github/a.py"}
+
+
+def test_path_normalizers_keep_dot_directories():
+    """The same lstrip bug lived in the retrieval/context normalizers."""
+    from conductor.graphify_retriever import normalize_file
+    from pipeline.context_nav import norm
+    from pipeline.map_v3_helpers import _norm
+
+    for fn in (normalize_file, norm, _norm):
+        assert fn(".github/a.py") == ".github/a.py"
+        assert fn("./.github/a.py") == ".github/a.py"
+        assert fn("./src/a.py") == "src/a.py"
+        assert fn("/src/a.py") == "src/a.py"

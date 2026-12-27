@@ -29,6 +29,13 @@ _WARM = 0.45
 _REPO_BUNDLE_VERSION = 3
 
 
+def _strip_rel_prefix(p: str) -> str:
+    """Strip leading ``./`` and ``/`` only; keep dot-dirs like ``.github``."""
+    while p.startswith(("./", "/")):
+        p = p[2:] if p.startswith("./") else p[1:]
+    return p
+
+
 def _trace_parallel_enabled() -> bool:
     """Parallel dual-seed / expand phases. Set CTX_TRACE_PARALLEL=0 to disable."""
     raw = (os.environ.get("CTX_TRACE_PARALLEL") or "1").strip().lower()
@@ -2225,7 +2232,7 @@ def _pick_best_node_in_file(
     start_line: int = 0,
 ) -> TraceNode | None:
     """Resolve a seed in `file` using query idents / type homes / stem — general only."""
-    file = file.replace("\\", "/").lstrip("./")
+    file = _strip_rel_prefix(file.replace("\\", "/"))
     ql = (query or "").lower()
     sym = (current_symbol or "").strip()
 
@@ -2340,7 +2347,7 @@ def resolve_seed_node(
     symbol: str = "",
     start_line: int = 0,
 ) -> TraceNode | None:
-    file = file.replace("\\", "/").lstrip("./")
+    file = _strip_rel_prefix(file.replace("\\", "/"))
     found: TraceNode | None = None
     sym = (symbol or "").strip()
     asked_explicit = bool(sym and sym not in _SKIP_SEED_SYMBOLS)
@@ -2913,7 +2920,7 @@ def _expand_disk_delta(
     if "::" not in raw:
         return None
     file_s, symbol = raw.split("::", 1)
-    file_s = file_s.strip().lstrip("./")
+    file_s = _strip_rel_prefix(file_s.strip().replace("\\", "/"))
     symbol = symbol.strip()
     span = live_symbol_span(root, file_s, symbol)
     if span is None:
