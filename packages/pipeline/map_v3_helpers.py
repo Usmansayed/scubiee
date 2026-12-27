@@ -399,8 +399,15 @@ _TEXT_LOWER: dict[str, tuple[float, str]] = {}
 _FILES: list[str] | None = None
 
 
+def _strip_rel_prefix(p: str) -> str:
+    """Strip leading ``./`` and ``/`` only; keep dot-dirs like ``.github``."""
+    while p.startswith(("./", "/")):
+        p = p[2:] if p.startswith("./") else p[1:]
+    return p
+
+
 def _norm(p: str) -> str:
-    return str(p or "").replace("\\", "/").lstrip("./")
+    return _strip_rel_prefix(str(p or "").replace("\\", "/"))
 
 
 def _skipped(rel: str) -> bool:

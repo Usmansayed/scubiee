@@ -187,13 +187,20 @@ def _invalidate_store_paths(store: dict[str, Any], normalized: set[str]) -> int:
     return len(removed_handles)
 
 
+def _strip_rel_prefix(p: str) -> str:
+    """Strip leading ``./`` and ``/`` only; keep dot-dirs like ``.github``."""
+    while p.startswith(("./", "/")):
+        p = p[2:] if p.startswith("./") else p[1:]
+    return p
+
+
 def invalidate_paths(repo: Path | str, paths: list[str]) -> dict[str, Any]:
     """Drop cached session spans for files rewritten by incremental sync."""
     from pipeline.session_isolation import list_session_ids
 
     repo_p = Path(repo).resolve()
     normalized = {
-        str(path).replace("\\", "/").lstrip("./") for path in paths if str(path)
+        _strip_rel_prefix(str(path).replace("\\", "/")) for path in paths if str(path)
     }
     removed_total = 0
     rewritten = 0

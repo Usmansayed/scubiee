@@ -31,6 +31,13 @@ _REL_W = {
 }
 
 
+def _strip_rel_prefix(p: str) -> str:
+    """Strip leading ``./`` and ``/`` only; keep dot-dirs like ``.github``."""
+    while p.startswith(("./", "/")):
+        p = p[2:] if p.startswith("./") else p[1:]
+    return p
+
+
 def _nodes_by_file(nodes: dict[str, TraceNode]) -> dict[str, list[TraceNode]]:
     """Group nodes by file once. ``_map_symbol`` used to rescan all nodes per
     call — O(nodes × calls), ~4.3s / 132M comparisons on this repo (PERF-1)."""
@@ -160,7 +167,7 @@ def load_store_graphify_graph(
             # skip rationale / doc nodes
             if ftype == "rationale":
                 continue
-        src = str(data.get("source_file") or "").replace("\\", "/").lstrip("./")
+        src = _strip_rel_prefix(str(data.get("source_file") or "").replace("\\", "/"))
         if not src:
             continue
         loc = str(data.get("source_location") or "")

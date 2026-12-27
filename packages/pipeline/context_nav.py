@@ -32,8 +32,15 @@ _WIRING_HINTS = (
 )
 
 
+def _strip_rel_prefix(p: str) -> str:
+    """Strip leading ``./`` and ``/`` only; keep dot-dirs like ``.github``."""
+    while p.startswith(("./", "/")):
+        p = p[2:] if p.startswith("./") else p[1:]
+    return p
+
+
 def norm(p: str) -> str:
-    return p.replace("\\", "/").lstrip("./")
+    return _strip_rel_prefix(p.replace("\\", "/"))
 
 
 def is_distractor(path: str, extra_avoid: list[str] | None = None) -> bool:

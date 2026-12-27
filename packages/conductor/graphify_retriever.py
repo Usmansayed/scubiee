@@ -30,8 +30,15 @@ class ChunkSpan:
     end_line: int
 
 
+def _strip_rel_prefix(p: str) -> str:
+    """Strip leading ``./`` and ``/`` only; keep dot-dirs like ``.github``."""
+    while p.startswith(("./", "/")):
+        p = p[2:] if p.startswith("./") else p[1:]
+    return p
+
+
 def normalize_file(path: str) -> str:
-    return path.replace("\\", "/").lstrip("./")
+    return _strip_rel_prefix(path.replace("\\", "/"))
 
 
 def parse_line(loc: str | None) -> int | None:
